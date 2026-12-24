@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestione Conti</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 24px auto; padding: 0 16px; background: #0f172a; color: #e2e8f0; }
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    .saldo { font-size: 1.6rem; font-weight: 700; color: #38bdf8; }
+    form { display: grid; gap: 10px; }
+    input, select, button { padding: 10px; border-radius: 8px; border: 1px solid #334155; font-size: 1rem; }
+    input, select { background: #0f172a; color: #e2e8f0; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #334155; }
+    .entrata { color: #4ade80; }
+    .uscita { color: #f87171; }
+    .muted { color: #94a3b8; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Gestione Conti</h1>
+    <div class="muted">Saldo attuale</div>
+    <div id="saldo" class="saldo">0,00 €</div>
+  </div>
+
+  <div class="card">
+    <form id="form-movimento">
+      <select id="tipo">
+        <option value="entrata">1. Aggiungi entrata</option>
+        <option value="uscita">2. Aggiungi uscita</option>
+      </select>
+      <input id="importo" type="text" inputmode="decimal" placeholder="Importo (es. 500 o 12,50)" required />
+      <input id="categoria" type="text" placeholder="Categoria" required />
+      <input id="descrizione" type="text" placeholder="Descrizione" required />
+      <button type="submit">Salva movimento</button>
+    </form>
+    <p id="msg" class="muted"></p>
+  </div>
+
+  <div class="card">
+    <h2>Riepilogo movimenti</h2>
+    <ul id="lista"></ul>
+  </div>
+
+  <script>
+    const KEY = "gestione_conti_demo_v1";
+    const fmt = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let movimenti = JSON.parse(localStorage.getItem(KEY) || "[]");
+
+    function salva() { localStorage.setItem(KEY, JSON.stringify(movimenti)); }
+
+    function render() {
+      let entrate = 0, uscite = 0;
+      const lista = document.getElementById("lista");
+      lista.innerHTML = "";
+      movimenti.forEach((m) => {
+        if (m.tipo === "entrata") entrate += m.importo;
+        else uscite += m.importo;
+        const li = document.createElement("li");
+        li.innerHTML = `<div><strong>${m.categoria}</strong><br /><span class="muted">${m.descrizione}</span></div><div class="${m.tipo}">${m.tipo === "entrata" ? "+" : "-"} ${fmt.format(m.importo)} €</div>`;
+        lista.appendChild(li);
+      });
+      document.getElementById("saldo").textContent = `${fmt.format(entrate - uscite)} €`;
+    }
+
+    document.getElementById("form-movimento").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const tipo = document.getElementById("tipo").value;
+      const importo = Number(document.getElementById("importo").value.trim().replace(",", "."));
+      const categoria = document.getElementById("categoria").value.trim();
+      const descrizione = document.getElementById("descrizione").value.trim();
+      const msg = document.getElementById("msg");
+      if (!Number.isFinite(importo) || importo <= 0) {
+        msg.textContent = "Inserisci un numero valido maggiore di zero.";
+        return;
+      }
+      movimenti.unshift({ tipo, importo, categoria, descrizione });
+      salva();
+      render();
+      e.target.reset();
+      msg.textContent = `Registrato: ${fmt.format(importo)} €`;
+    });
+
+    render();
+  </script>
+</body>
+</html>
